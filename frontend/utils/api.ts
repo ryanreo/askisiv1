@@ -1,5 +1,6 @@
 // API utility for backend calls
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+// In Vercel monorepo, backend is at /api, so we use relative paths (empty base)
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || '';
 
 interface ApiResponse<T = any> {
     success: boolean;
