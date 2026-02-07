@@ -76,6 +76,27 @@ def home():
 def health():
     return jsonify({"status": "healthy"}), 200
 
+@app.route('/api/debug')
+def debug_env():
+    """Debug environment variables"""
+    try:
+        # Check specific potentially problematic keys
+        keys = [
+            'SUPABASE_URL', 
+            'SUPABASE_SERVICE_ROLE_KEY', 
+            'NEXT_PUBLIC_SUPABASE_URL',
+            'NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY',
+            'GEMINI_API_KEY'
+        ]
+        
+        status = {k: "SET" if os.environ.get(k) else "MISSING" for k in keys}
+        status['cwd'] = os.getcwd()
+        status['ls'] = os.listdir('.')
+        
+        return jsonify(status), 200
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5000))
     debug = os.environ.get('FLASK_ENV', 'development') == 'development'
