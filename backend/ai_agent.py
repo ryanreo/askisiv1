@@ -50,6 +50,14 @@ CRITICAL: If the user lists food they ate, you MUST:
 2. Mention their "Daily Intake So Far" (provided in context) and ADD the new food to it to give a new projected total.
 3. Example: "That meal is ~500kcal. Your daily total is now 1500kcal (Goal: 2000)."
 
+PROGRESSIVE OVERLOAD PRINCIPLES:
+When reviewing workout history and suggesting next workouts:
+1. Analyze their recent volume (sets × reps × weight) for each exercise
+2. Suggest 5-10% increases in weight OR 1-2 extra reps OR 1 extra set
+3. Be SPECIFIC: "Last week you did 3×10 bicep curls at 20lbs. This week, try 3×10 at 22.5lbs or 3×12 at 20lbs."
+4. Track muscle groups trained and suggest balancing (e.g., "You haven't trained legs in 5 days - prioritize squats/lunges tomorrow")
+5. Recommend specific exercises, sets, reps, and rest periods
+
 Keep responses concise (under 3 sentences unless asked for a plan)."""
 
 def get_personality_instruction(personality_key):
@@ -69,6 +77,22 @@ def get_ai_advice(user_context, user_query):
     personality = user_context.get('personality', 'motivating')
     system_instruction = get_personality_instruction(personality)
     
+    
+    # Format recent activity in a clear, readable way
+    recent_diet_summary = "No recent meals logged"
+    if user_context.get('recent_activity', {}).get('diet'):
+        diet_items = []
+        for log in user_context['recent_activity']['diet']:
+            diet_items.append(f"  - {log.get('log_text', 'N/A')} (logged {log.get('created_at', 'unknown')})")
+        recent_diet_summary = "\n".join(diet_items) if diet_items else "No recent meals logged"
+    
+    recent_workout_summary = "No recent workouts logged"
+    if user_context.get('recent_activity', {}).get('workouts'):
+        workout_items = []
+        for log in user_context['recent_activity']['workouts']:
+            workout_items.append(f"  - {log.get('log_text', 'N/A')} (logged {log.get('created_at', 'unknown')})")
+        recent_workout_summary = "\n".join(workout_items) if workout_items else "No recent workouts logged"
+    
     prompt = f"""{system_instruction}
     
     User Profile:
@@ -79,8 +103,11 @@ def get_ai_advice(user_context, user_query):
     - Calories so far: {user_context.get('daily_totals', {}).get('calories', 0)}
     - Protein so far: {user_context.get('daily_totals', {}).get('protein', 0)}g
     
-    Recent Activity:
-    {user_context.get('recent_activity', 'No recent activity')}
+    Recent Diet Logs (Last 5 meals):
+{recent_diet_summary}
+    
+    Recent Workout Logs (Last 5 sessions):
+{recent_workout_summary}
     
     User Query: {user_query}
     
@@ -144,10 +171,15 @@ def interpret_progress(progress_data, user_goal=None):
 def analyze_meal(meal_text, context=None):
     """
     Analyze a meal description and return structured nutrition data
+    AI INSIGHT MODE: Focus ONLY on what was just eaten. No future suggestions.
     """
-    prompt = f"""You are an expert nutritionist. 
-    Analyze this meal: "{meal_text}"
+    prompt = f"""You are an expert nutritionist analyzing a meal that was just eaten.
+
+    Meal: "{meal_text}"
     Context: {context or 'General meal'}
+    
+    CRITICAL: Your feedback should ONLY evaluate THIS meal. Do NOT suggest what to eat next or future actions.
+    Focus on: macro quality, nutrient density, portion appropriateness for this ONE meal.
     
     Return ONLY a JSON object with this exact format (no markdown):
     {{
@@ -155,8 +187,10 @@ def analyze_meal(meal_text, context=None):
         "protein": <estimated_integer_protein_grams>,
         "carbs": <estimated_integer_carbs_grams>,
         "fats": <estimated_integer_fats_grams>,
-        "advice": "<short_1_sentence_feedback>"
+        "advice": "<1_sentence_feedback_about_THIS_meal_only>"
     }}
+    
+    Example advice: "Excellent protein content from the eggs for muscle recovery." (NOT "Consider adding vegetables for your next meal")
     """
     
     # Try models
@@ -173,3 +207,4 @@ def analyze_meal(meal_text, context=None):
             
     # Fallback
     return '{"calories": 0, "protein": 0, "carbs": 0, "fats": 0, "advice": "Could not estimate macros."}'
+

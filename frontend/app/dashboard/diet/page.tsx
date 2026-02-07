@@ -51,10 +51,8 @@ export default function DietPage() {
                 // Trigger update event for dashboard components
                 window.dispatchEvent(new Event('diet-updated'))
 
-                // Wait a bit to show advice, then redirect
-                setTimeout(() => {
-                    router.push('/dashboard')
-                }, 3000)
+                // Clear the form
+                setMealText('')
             } else {
                 setError(response.error || 'Failed to log meal')
             }
@@ -135,6 +133,27 @@ export default function DietPage() {
                 >
                     {loading ? <Loader2 className="animate-spin mx-auto" /> : "Log Meal & Get AI Analysis"}
                 </button>
+
+                {aiAdvice && (
+                    <div className="flex gap-3 mt-4">
+                        <button
+                            onClick={() => {
+                                setMealText('')
+                                setAiAdvice(null)
+                                setError(null)
+                            }}
+                            className="flex-1 rounded-md bg-gray-200 dark:bg-zinc-800 py-2 font-medium text-gray-800 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-zinc-700"
+                        >
+                            Log Another Meal
+                        </button>
+                        <button
+                            onClick={() => router.push('/dashboard')}
+                            className="flex-1 rounded-md bg-black dark:bg-white py-2 font-medium text-white dark:text-black hover:bg-zinc-800 dark:hover:bg-gray-100"
+                        >
+                            Back to Dashboard
+                        </button>
+                    </div>
+                )}
             </div>
         </div>
     )
