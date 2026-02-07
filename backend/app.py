@@ -14,9 +14,12 @@ load_dotenv(dotenv_path)
 app = Flask(__name__)
 
 # Configure CORS
+# Allow origins from env var (comma separated) or default to * for easier deployment debugging
+allowed_origins = os.environ.get('ALLOWED_ORIGINS', '*').split(',')
+
 CORS(app, resources={
     r"/api/*": {
-        "origins": ["http://localhost:3000", "http://localhost:3001"],
+        "origins": allowed_origins,
         "methods": ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
         "allow_headers": ["Content-Type", "Authorization"]
     }
